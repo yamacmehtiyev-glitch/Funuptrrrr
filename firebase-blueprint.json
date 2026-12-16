@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "Banner": {
+      "title": "Banner",
+      "description": "A time-limited FUNUP New Year promotional banner card displayed in the showcase.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title for the banner."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional poster description shown on the dedicated poster page."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160000,
+          "description": "Static asset path or compact thumbnail DataURL for the gallery preview."
+        },
+        "aspectWidth": {
+          "type": "number",
+          "description": "Natural pixel width of the uploaded poster image."
+        },
+        "aspectHeight": {
+          "type": "number",
+          "description": "Natural pixel height of the uploaded poster image."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Clean download filename for the poster."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the creator who added the banner."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true for public showcase visibility."
+        },
+        "expiresAtMs": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds when the banner transitions to Suresi Bitti."
+        },
+        "deleteAtMs": {
+          "type": "number",
+          "description": "Epoch timestamp in milliseconds (expiresAtMs + 86400000) after which the banner is automatically deleted."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "imageUrl",
+        "aspectWidth",
+        "aspectHeight",
+        "fileName",
+        "authorId",
+        "isPublic",
+        "expiresAtMs",
+        "deleteAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BannerAsset": {
+      "title": "BannerAsset",
+      "description": "Full-resolution downloadable poster image associated 1:1 with a Banner.",
+      "type": "object",
+      "properties": {
+        "bannerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Matching banner document ID."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the creator."
+        },
+        "posterDataUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 850000,
+          "description": "Static path or full-resolution compressed image DataURL for direct download."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Clean download filename."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "bannerId",
+        "authorId",
+        "posterDataUrl",
+        "fileName",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Allowlisted admin user record.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role marker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/banners/{bannerId}": {
+      "schema": {
+        "$ref": "#/entities/Banner"
+      },
+      "description": "Publicly readable New Year banners with countdown and 24-hour auto-expiry metadata."
+    },
+    "/bannerAssets/{bannerId}": {
+      "schema": {
+        "$ref": "#/entities/BannerAsset"
+      },
+      "description": "Full-resolution poster artwork for each banner, fetched on detail view and download."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin registry for elevated banner moderation."
+    }
+  }
+}

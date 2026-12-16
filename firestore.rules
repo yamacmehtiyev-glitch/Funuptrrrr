@@ -1,0 +1,163 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'ayazyat4@gmail.com' ||
+        request.auth.token.email == 'yamacmehtiyev@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidBanner(data) {
+      return data.keys().hasAll([
+        'title',
+        'description',
+        'imageUrl',
+        'aspectWidth',
+        'aspectHeight',
+        'fileName',
+        'authorId',
+        'isPublic',
+        'expiresAtMs',
+        'deleteAtMs',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title',
+        'description',
+        'imageUrl',
+        'aspectWidth',
+        'aspectHeight',
+        'fileName',
+        'authorId',
+        'isPublic',
+        'expiresAtMs',
+        'deleteAtMs',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+      data.description is string && data.description.size() <= 2000 &&
+      data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 160000 &&
+      data.aspectWidth is number && data.aspectWidth > 0 && data.aspectWidth <= 20000 &&
+      data.aspectHeight is number && data.aspectHeight > 0 && data.aspectHeight <= 20000 &&
+      data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+      isValidId(data.authorId) &&
+      data.isPublic is bool && data.isPublic == true &&
+      data.expiresAtMs is int && data.expiresAtMs > 0 &&
+      data.deleteAtMs is int && data.deleteAtMs == data.expiresAtMs + 86400000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBannerAsset(data) {
+      return data.keys().hasAll([
+        'bannerId',
+        'authorId',
+        'posterDataUrl',
+        'fileName',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'bannerId',
+        'authorId',
+        'posterDataUrl',
+        'fileName',
+        'createdAt'
+      ]) &&
+      isValidId(data.bannerId) &&
+      isValidId(data.authorId) &&
+      data.posterDataUrl is string && data.posterDataUrl.size() >= 1 && data.posterDataUrl.size() <= 850000 &&
+      data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+      data.createdAt is timestamp;
+    }
+
+    // Connection probe used on startup
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Publicly readable FUNUP BILGI banners; writable ONLY by admin
+    match /banners/{bannerId} {
+      allow get: if isValidId(bannerId);
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isAdmin() &&
+        isValidId(bannerId) &&
+        isValidBanner(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(bannerId) &&
+        isValidBanner(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'expiresAtMs',
+          'deleteAtMs',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(bannerId);
+    }
+
+    // Full-resolution downloadable poster images; writable ONLY by admin
+    match /bannerAssets/{bannerId} {
+      allow get: if isValidId(bannerId);
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+        isValidId(bannerId) &&
+        isValidBannerAsset(incoming()) &&
+        incoming().bannerId == bannerId &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/banners/$(bannerId));
+
+      allow update: if false;
+
+      allow delete: if isAdmin() && isValidId(bannerId);
+    }
+
+    // Admin registry
+    match /admins/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

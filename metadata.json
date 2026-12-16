@@ -1,0 +1,8 @@
+{
+  "name": "Remix FUNUP Yeni Yıl",
+  "description": "FUNUP uygulaması için 3D Yeni Yıl temalı süreli banner ve afiş vitrini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
